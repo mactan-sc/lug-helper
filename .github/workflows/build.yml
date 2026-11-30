@@ -56,9 +56,9 @@ jobs:
           set -euo pipefail
 
           HERE="$(cd "$(dirname "$0")" && pwd -P)"
-          export PATH="$PATH:$HERE/usr/bin"
           if ! command -v curl >/dev/null 2>&1; then export CURL_CA_BUNDLE="${CURL_CA_BUNDLE:-$HERE/usr/share/ca-certificates/ca-certificates.crt}"; fi
           export PATH="$PATH:$HERE/usr/bin"
+          exec "$HERE/lug-helper.sh" "$@"
           EOF
 
           cat > org.starcitizen_lug.lug-helper.desktop <<EOF
