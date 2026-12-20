@@ -24,10 +24,12 @@ fi
 
 # Check for dependencies
 if [ ! -x "$(command -v curl)" ]; then
-# Print to stderr and also try warning the user through zenity or notify-send
+# Print to stderr and also try warning the user through the GUI or notify-send
     printf "lug-helper.sh: The required package 'curl' was not found on this system.\n" 1>&2
     if [ -x "$(command -v zenity)" ]; then
         zenity --error --width="400" --title="Star Citizen LUG Helper" --text="The required package 'curl' was not found on this system."
+    elif [ -x "$(command -v yad)" ]; then
+        yad --form --button="yad-ok:0" --width="400" --title="Star Citizen LUG Helper" --text="The required package 'curl' was not found on this system."
     elif [ -x "$(command -v notify-send)" ]; then
         notify-send "lug-helper" "The required package 'curl' was not found on this system.\n" --icon=dialog-warning
     fi
@@ -35,10 +37,12 @@ if [ ! -x "$(command -v curl)" ]; then
 fi
 if [ ! -x "$(command -v mktemp)" ] || [ ! -x "$(command -v touch)" ] || [ ! -x "$(command -v chmod)" ] || [ ! -x "$(command -v sort)" ] || [ ! -x "$(command -v basename)" ] || [ ! -x "$(command -v realpath)" ] || [ ! -x "$(command -v dirname)" ] || [ ! -x "$(command -v cut)" ] || [ ! -x "$(command -v numfmt)" ] || [ ! -x "$(command -v tr)" ] || [ ! -x "$(command -v df)" ]; then
     # coreutils
-    # Print to stderr and also try warning the user through zenity or notify-send
+    # Print to stderr and also try warning the user through the GUI or notify-send
     printf "lug-helper.sh: One or more required packages were not found on this system.\nPlease check that 'coreutils' is installed!\n" 1>&2
     if [ -x "$(command -v zenity)" ]; then
         zenity --error --width="400" --title="Star Citizen LUG Helper" --text="One or more required packages were not found on this system.\n\nPlease check that 'coreutils' is installed!"
+    elif [ -x "$(command -v yad)" ]; then
+        yad --form --button="yad-ok:0" --width="400" --title="Star Citizen LUG Helper" --text="One or more required packages were not found on this system.\n\nPlease check that 'coreutils' is installed!"
     elif [ -x "$(command -v notify-send)" ]; then
         notify-send "lug-helper" "One or more required packages were not found on this system.\nPlease check that 'coreutils' is installed!\n" --icon=dialog-warning
     fi
@@ -46,10 +50,12 @@ if [ ! -x "$(command -v mktemp)" ] || [ ! -x "$(command -v touch)" ] || [ ! -x "
 fi
 if [ ! -x "$(command -v xargs)" ]; then
     # findutils
-    # Print to stderr and also try warning the user through zenity or notify-send
+    # Print to stderr and also try warning the user through the GUI or notify-send
     printf "lug-helper.sh: One or more required packages were not found on this system.\nPlease check that 'findutils' or the following packages are installed:\n- xargs\n" 1>&2
     if [ -x "$(command -v zenity)" ]; then
         zenity --error --width="400" --title="Star Citizen LUG Helper" --text="One or more required packages were not found on this system.\n\nPlease check that 'findutils' or the following packages are installed:\n- xargs"
+    elif [ -x "$(command -v yad)" ]; then
+        yad --form --button="yad-ok:0" --width="400" --title="Star Citizen LUG Helper" --text="One or more required packages were not found on this system.\n\nPlease check that 'findutils' or the following packages are installed:\n- xargs"
     elif [ -x "$(command -v notify-send)" ]; then
         notify-send "lug-helper" "One or more required packages were not found on this system.\nPlease check that 'findutils' or the following packages are installed:\n- xargs\n" --icon=dialog-warning
     fi
@@ -57,10 +63,12 @@ if [ ! -x "$(command -v xargs)" ]; then
 fi
 if [ ! -x "$(command -v cabextract)" ] || [ ! -x "$(command -v unzip)" ]; then
     # winetricks dependencies
-    # Print to stderr and also try warning the user through zenity or notify-send
+    # Print to stderr and also try warning the user through the GUI or notify-send
     printf "lug-helper.sh: One or more required packages were not found on this system.\nPlease check that the following winetricks dependencies (or winetricks itself) are installed:\n- cabextract\n- unzip\n" 1>&2
     if [ -x "$(command -v zenity)" ]; then
         zenity --error --width="400" --title="Star Citizen LUG Helper" --text="One or more required packages were not found on this system.\n\nPlease check that the following winetricks dependencies (or winetricks itself) are installed:\n- cabextract\n- unzip"
+    elif [ -x "$(command -v yad)" ]; then
+        yad --form --button="yad-ok:0" --width="400" --title="Star Citizen LUG Helper" --text="One or more required packages were not found on this system.\n\nPlease check that the following winetricks dependencies (or winetricks itself) are installed:\n- cabextract\n- unzip"
     elif [ -x "$(command -v notify-send)" ]; then
         notify-send "lug-helper" "One or more required packages were not found on this system.\nPlease check that the following winetricks dependencies (or winetricks itself) are installed:\n- cabextract\n- unzip\n" --icon=dialog-warning
     fi
@@ -294,10 +302,20 @@ debug_print() {
     esac
 }
 
+# MARK: gui_run()
+# Run the active GUI backend (zenity or yad).
+gui_run() {
+    if [ "$gui_cmd" = "yad" ]; then
+        yad "${ui_yad_args[@]}"
+    else
+        zenity "${ui_zenity_args[@]}"
+    fi
+}
+
 # MARK: message()
 # Display a message to the user.
 # Expects the first argument to indicate the message type, followed by
-# a string of arguments that will be passed to zenity or echoed to the user.
+# a string of arguments that will be passed to the GUI dialog or echoed to the user.
 #
 # To call this function, use the following format: message [type] "[string]"
 # See the message types below for instructions on formatting the string.
@@ -307,31 +325,35 @@ message() {
         debug_print exit "Script error: The message function expects at least two arguments. Aborting."
     fi
 
-    # Use zenity messages if available
-    if [ "$use_zenity" -eq 1 ]; then
+    # Use GUI messages if available
+    if [ "$use_gui" -eq 1 ]; then
         case "$1" in
             "info")
                 # info message
                 # call format: message info "text to display"
-                margs=("--info" "--no-wrap" "--text=")
+                margs=("--info" "--no-wrap")
+                yad_margs=("--form" "--button=yad-ok:0")
                 shift 1   # drop the message type argument and shift up to the text
                 ;;
             "warning")
                 # warning message
                 # call format: message warning "text to display"
-                margs=("--warning" "--no-wrap" "--text=")
+                margs=("--warning" "--no-wrap")
+                yad_margs=("--form" "--button=yad-ok:0")
                 shift 1   # drop the message type argument and shift up to the text
                 ;;
             "error")
                 # error message
                 # call format: message error "text to display"
-                margs=("--error" "--text=")
+                margs=("--error")
+                yad_margs=("--form" "--button=yad-ok:0")
                 shift 1   # drop the message type argument and shift up to the text
                 ;;
             "question")
                 # question
                 # call format: if message question "question to ask?"; then...
-                margs=("--question" "--no-wrap" "--text=")
+                margs=("--question" "--no-wrap")
+                yad_margs=("--form" "--button=yad-yes:0" "--button=yad-no:1")
                 shift 1   # drop the message type argument and shift up to the text
                 ;;
             "options")
@@ -341,7 +363,8 @@ message() {
                 if [ "$#" -lt 4 ]; then
                     debug_print exit "Script error: The options type in the message function expects four arguments. Aborting."
                 fi
-                margs=("--question" "--cancel-label=$2" "--ok-label=$3" "--text=")
+                margs=("--question" "--cancel-label=$2" "--ok-label=$3")
+                yad_margs=("--form" "--button=$2:1" "--button=$3:0")
                 shift 3   # drop the type and button label arguments and shift up to the text
                 ;;
             *)
@@ -349,10 +372,12 @@ message() {
                 ;;
         esac
 
-        # Display the message
-        zenity "${margs[@]}""$@" --width="420" --title="Star Citizen LUG Helper"
+        # Display the message with the active GUI backend
+        ui_zenity_args=("${margs[@]}" "--text=$*" "--width=420" "--title=Star Citizen LUG Helper")
+        ui_yad_args=("${yad_margs[@]}" "--text=$*" "--width=420" "--title=Star Citizen LUG Helper")
+        gui_run
     else
-        # Fall back to text-based messages when zenity is not available
+        # Fall back to text-based messages when the GUI is not available
         case "$1" in
             "info")
                 # info message
@@ -419,7 +444,7 @@ message() {
 }
 
 # MARK: progress_bar()
-# Display a zenity progress bar that pulsates until its PID is killed.
+# Display a GUI progress bar that pulsates until its PID is killed.
 # Takes a start or a stop argument, followed by a message string.
 # 
 # To call this function, use the following format: progress_bar [start|stop] "[string]".
@@ -438,28 +463,30 @@ progress_bar() {
         debug_print exit "Script error:  The progress_bar function expects a second string argument when starting the progress bar. Aborting."
     fi
 
-    # Don't do anything if not using zenity
-    if [ "$use_zenity" -eq 0 ]; then
+    # Don't do anything if not using the GUI
+    if [ "$use_gui" -eq 0 ]; then
         return 0
     fi
 
     if [ "$1" = "start" ]; then
         # If another progress bar is already running, do nothing
-        if [ -f "$tmp_dir/zenity_progress_bar_running" ]; then
+        if [ -f "$tmp_dir/progress_bar_running" ]; then
             debug_print continue "Script error:  A progress_bar function instance is already running, but a new progress bar was called. This is not handled."
             return 0
         fi
 
-        # Show a zenity pulsating progress bar and use a temp file to track it inside the subshell
-        touch "$tmp_dir/zenity_progress_bar_running"
-        while [ -f "$tmp_dir/zenity_progress_bar_running" ]; do
+        # Show a pulsating progress bar and use a temp file to track it inside the subshell
+        touch "$tmp_dir/progress_bar_running"
+        ui_zenity_args=("--progress" "--pulsate" "--no-cancel" "--auto-close" "--title=Star Citizen LUG Helper" "--text=$2")
+        ui_yad_args=("--progress" "--continuous" "--auto-close" "--title=Star Citizen LUG Helper" "--text=$2")
+        while [ -f "$tmp_dir/progress_bar_running" ]; do
             sleep 1
-        done | zenity --progress --pulsate --no-cancel --auto-close --title="Star Citizen LUG Helper" --text="$2" 2>/dev/null &
-        
-        trap 'progress_bar stop' SIGINT # catch sigint to cleanly kill the zenity progress window
+        done | gui_run 2>/dev/null &
+
+        trap 'progress_bar stop' SIGINT # catch sigint to cleanly kill the progress window
     elif [ "$1" = "stop" ]; then
-        # Stop the zenity progress window
-        rm --interactive=never "$tmp_dir/zenity_progress_bar_running" 2>/dev/null
+        # Stop the progress window
+        rm --interactive=never "$tmp_dir/progress_bar_running" 2>/dev/null
         trap - SIGINT # Remove the trap
     else
         debug_print exit "Script error:  The progress_bar function expects either 'start' or 'stop' as the first argument. Aborting."
@@ -468,7 +495,7 @@ progress_bar() {
 
 # MARK: menu()
 # Display a menu to the user.
-# Uses Zenity for a gui menu with a fallback to plain old text.
+# Uses Zenity or yad for a gui menu with a fallback to plain old text.
 #
 # How to call this function:
 #
@@ -476,10 +503,10 @@ progress_bar() {
 # - The array "menu_options" should contain the strings of each option.
 # - The array "menu_actions" should contain function names to be called.
 # - The strings "menu_text_zenity" and "menu_text_terminal" should contain
-#   the menu description formatted for zenity and the terminal, respectively.
+#   the menu description formatted for the GUI and the terminal, respectively.
 #   This text will be displayed above the menu options.
-#   Zenity supports Pango Markup for text formatting.
-# - The integer "menu_height" specifies the height of the zenity menu.
+#   The GUI dialogs support Pango Markup for text formatting.
+# - The integer "menu_height" specifies the height of the GUI menu.
 # - The string "menu_type" should contain either "radiolist" or "checklist".
 # - The string "cancel_label" should contain the text of the cancel button.
 # - The string "main_menu" should be set to "false" for all submenus.
@@ -513,9 +540,9 @@ menu() {
         debug_print exit "Script error: The string 'cancel_label' was not set before calling the menu function. Aborting."
     fi
 
-    # Use Zenity if it is available
-    if [ "$use_zenity" -eq 1 ]; then
-        # Format the options array for Zenity by adding
+    # Use the GUI if it is available
+    if [ "$use_gui" -eq 1 ]; then
+        # Format the options array for the GUI by adding
         # TRUE or FALSE to indicate default selections
         # ie: "TRUE" "List item 1" "FALSE" "List item 2" "FALSE" "List item 3"
         # Exclude the last element, which is the quit/go back option
@@ -538,8 +565,12 @@ menu() {
             zen_options+=("${menu_options[i]}")
         done
 
-        # Display the zenity radio button menu
-        choice="$(zenity --list --"$menu_type" --width="510" --height="$menu_height" --text="$menu_text_zenity" --title="Star Citizen LUG Helper" --hide-header --cancel-label "$cancel_label" --column="" --column="Option" "${zen_options[@]}")"
+        # Display the radio button menu
+        # yad prints each selected option on its own line and
+        # uses --no-headers instead of --hide-header
+        ui_zenity_args=("--list" "--$menu_type" "--width=510" "--height=$menu_height" "--text=$menu_text_zenity" "--title=Star Citizen LUG Helper" "--hide-header" "--cancel-label" "$cancel_label" "--column=" "--column=Option" "${zen_options[@]}")
+        ui_yad_args=("--list" "--$menu_type" "--width=510" "--height=$menu_height" "--text=$menu_text_zenity" "--title=Star Citizen LUG Helper" "--no-headers" "--button=$cancel_label:1" "--button=yad-ok:0" "--print-column=2" "--separator=" "--column=" "--column=Option" "${zen_options[@]}")
+        choice="$(gui_run)"
 
         # Match up choice with an element in menu_options
         matched="false"
@@ -559,7 +590,7 @@ menu() {
             # so we can't differentiate between those two states
 
             # Convert choice string to array elements for checklists
-            IFS='|' read -r -a choices <<< "$choice"
+            IFS="$gui_separator" read -r -a choices <<< "$choice"
 
             # Fetch the function to be called
             function_call="$(echo "${menu_actions[0]}" | awk '{print $1}')"
@@ -587,7 +618,7 @@ menu() {
             "${menu_actions[${#menu_actions[@]}-1]}"
         fi
     else
-        # Use a text menu if Zenity is not available
+        # Use a text menu if the GUI is not available
         clear
         printf "\n%b\n\n" "$menu_text_terminal"
 
@@ -690,11 +721,13 @@ getdirs() {
     # ask the user to provide them
     if [ -z "$wine_prefix" ] || [ -z "$game_path" ]; then
         message info "At the next screen, please select the directory where you installed Star Citizen (your Wine prefix)\nIt will be remembered for future use.\n\nDefault install path: ~/Games/star-citizen"
-        if [ "$use_zenity" -eq 1 ]; then
-            # Using Zenity file selection menus
+        if [ "$use_gui" -eq 1 ]; then
+            # Using GUI file selection menus
             # Get the wine prefix directory
             while [ -z "$wine_prefix" ] || [ -z "$game_path" ]; do
-                wine_prefix="$(zenity --file-selection --directory --title="Select your Star Citizen Wine prefix directory" --filename="${HOME}/Games/star-citizen" 2>/dev/null)"
+                ui_zenity_args=("--file-selection" "--directory" "--title=Select your Star Citizen Wine prefix directory" "--filename=${HOME}/Games/star-citizen")
+                ui_yad_args=("--file" "--directory" "--title=Select your Star Citizen Wine prefix directory" "--filename=${HOME}/Games/star-citizen")
+                wine_prefix="$(gui_run 2>/dev/null)"
                 if [ "$?" -eq -1 ]; then
                     message error "An unexpected error has occurred. The Helper is unable to proceed."
                     return 1
@@ -721,7 +754,7 @@ getdirs() {
                 fi
             done
         else
-            # No Zenity, use terminal-based menus
+            # No GUI, use terminal-based menus
             clear
             # Get the wine prefix directory
             if [ -z "$wine_prefix" ]; then
@@ -837,7 +870,7 @@ preflight_check() {
 
     # Format a message heading
     message_heading="Preflight Check Results"
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         message_heading="<big><b>$message_heading</b></big>"
     fi
 
@@ -1224,7 +1257,7 @@ filelimit_confirm() {
 #   being downloaded.  It will appear in the menu heading.
 # - The string "download_menu_description" should contain a description of
 #   the item being downloaded.  It will appear in the menu subheading.
-# - The integer "download_menu_height" specifies the height of the zenity menu.
+# - The integer "download_menu_height" specifies the height of the GUI menu.
 # - The string "wine_prefix" is set by the getdirs function.
 #
 # This function also expects one string argument containing the type of item to
@@ -1726,7 +1759,7 @@ download_install() {
         return 1
     fi
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Installing ${download_type}. Please wait..."
 
     # Extract the archive to the tmp directory
@@ -1780,7 +1813,7 @@ download_install() {
         debug_print exit "Script error:  Unexpected archive contents in download_install function. Aborting"
     fi
 
-    progress_bar stop # Stop the zenity progress window
+    progress_bar stop # Stop the GUI progress window
 
     # Cleanup tmp download
     debug_print continue "Cleaning up ${tmp_dir}/${download_filename}..."
@@ -2043,17 +2076,19 @@ download_file() {
 
     # Download the item to the tmp directory
     debug_print continue "Downloading $download_url into $tmp_dir/$download_filename..."
-    if [ "$use_zenity" -eq 1 ]; then
-        # Format the curl progress bar for zenity
+    if [ "$use_gui" -eq 1 ]; then
+        # Format the curl progress bar for the GUI
         mkfifo "$tmp_dir/lugpipe"
         cd "$tmp_dir" && curl -#L "$download_url" -o "$download_filename" > "$tmp_dir/lugpipe" 2>&1 & curlpid="$!"
         stdbuf -oL tr '\r' '\n' < "$tmp_dir/lugpipe" | \
         grep --line-buffered -ve "100" | grep --line-buffered -o "[0-9]*\.[0-9]" | \
         (
             trap 'kill "$curlpid"; trap - ERR' ERR
-            zenity --progress --auto-close --title="Star Citizen LUG Helper" --text="Downloading ${download_type}.  This might take a moment.\n" 2>/dev/null
+            ui_zenity_args=("--progress" "--auto-close" "--title=Star Citizen LUG Helper" "--text=Downloading ${download_type}.  This might take a moment.\n")
+            ui_yad_args=("--progress" "--auto-close" "--button=yad-cancel:1" "--title=Star Citizen LUG Helper" "--text=Downloading ${download_type}.  This might take a moment.\n")
+            gui_run 2>/dev/null
         )
-        zenity_exit="$?"
+        dialog_exit="$?"
 
         # Capture curl's exit status
         wait "$curlpid"
@@ -2062,8 +2097,8 @@ download_file() {
         # Clean up the pipe
         rm --interactive=never "${tmp_dir:?}/lugpipe"
 
-        # Check if the user clicked cancel in zenity
-        if [ "$zenity_exit" -eq 1 ]; then
+        # Check if the user clicked cancel in the GUI
+        if [ "$dialog_exit" -eq 1 ]; then
             debug_print continue "Download aborted. Removing $tmp_dir/$download_filename..."
             rm --interactive=never "${tmp_dir:?}/$download_filename"
             return 1
@@ -2357,7 +2392,7 @@ edit_launch_script() {
 
         # Use a fallback if xdg-open failed. KDE security forbids opening scripts with xdg-open
         if [ "$?" -ne 0 ]; then
-            if [ "$use_zenity" -eq 1 ]; then
+            if [ "$use_gui" -eq 1 ]; then
                 launch_script_path="<a href='file://${launch_script_path}'>${launch_script_path}</a>"
             fi
 
@@ -2409,10 +2444,10 @@ call_launch_script() {
 # MARK: create_joystick_rules()
 # Create udev rules for common joystick vendors
 create_joystick_rules() {
-    # Format the udev file path as a clickable Zenity link
+    # Format the udev file path as a clickable GUI link
     joystick_udev_file_formatted="$joystick_udev_file"
     udev_dir="$(dirname "$joystick_udev_file")"
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         joystick_udev_file_formatted="<a href='file://$joystick_udev_file_formatted'>$joystick_udev_file_formatted</a>"
     fi
 
@@ -2458,7 +2493,7 @@ install_powershell() {
     # Set the correct wine prefix
     export WINEPREFIX="$wine_prefix"
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Installing PowerShell. Please wait..."
 
     # Install powershell
@@ -2467,10 +2502,10 @@ install_powershell() {
 
     exit_code="$?"
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 130 ] || [ "$exit_code" -eq 126 ]; then
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message warning "PowerShell could not be installed. See terminal output for details."
     else
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message info "PowerShell operation complete. See terminal output for details."
     fi
 }
@@ -2526,7 +2561,7 @@ reinstall_rsi_launcher() {
     export WINEPREFIX="$wine_prefix"
     export WINEDLLOVERRIDES="dxwebsetup.exe,dotNetFx45_Full_setup.exe,winemenubuilder.exe=d"
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Installing RSI Launcher. Please wait..."
 
     # Run the installer
@@ -2537,12 +2572,12 @@ reinstall_rsi_launcher() {
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 58 ]; then
         # User cancelled or there was an error
         "$launcher_winepath"/wineserver -k # Kill all wine processes
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message error "Installation aborted. See terminal output for details."
         return 1
     fi
 
-    # Stop the zenity progress window
+    # Stop the GUI progress window
     progress_bar stop
 
     # Kill the wine process after installation
@@ -2559,7 +2594,7 @@ display_dirs() {
     # Helper config files
     if [ -d "$conf_dir/$conf_subdir" ]; then
         dir_path="$conf_dir/$conf_subdir"
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             dirs_list+="Helper configuration:\n<a href='file://${dir_path}'>${dir_path}</a>\n\n"
         else
             dirs_list+="Helper configuration:\n${dir_path}\n\n"
@@ -2576,7 +2611,7 @@ display_dirs() {
             prefix_missing_text=" (missing!)"
         fi
 
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             dirs_list+="Wine prefix:${prefix_missing_text}\n<a href='file://${wine_prefix}'>${wine_prefix}</a>\n\n"
         else
             dirs_list+="Wine prefix:${prefix_missing_text}\n${wine_prefix}\n\n"
@@ -2593,7 +2628,7 @@ display_dirs() {
             prefix_missing_text=" (missing!)"
         fi
 
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             dirs_list+="Star Citizen game directory:${prefix_missing_text}\n<a href='file://${dir_path}'>${dir_path}</a>\n\n"
         else
             dirs_list+="Star Citizen game directory:${prefix_missing_text}\n${dir_path}\n\n"
@@ -2604,7 +2639,7 @@ display_dirs() {
     if [ -n "$wine_prefix" ] && [ -d "$wine_prefix" ]; then
         # Prepare variables containing paths to the .desktop files
         set_desktop_file_paths
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             desktop_list=""
             if [ -f "$localshare_rsi_desktop_file" ]; then
                 desktop_list+="<a href='file://${localshare_rsi_desktop_file}'>${localshare_rsi_desktop_file}</a>\n"
@@ -2639,7 +2674,7 @@ display_dirs() {
 
     # Joystick udev file installed by the Helper
     if [ -f "$joystick_udev_file" ]; then
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             dirs_list+="Joystick udev rules:\n<a href='file://${joystick_udev_file}'>${joystick_udev_file}</a>\n\n"
         else
             dirs_list+="Joystick udev rules:\n${joystick_udev_file}\n\n"
@@ -2648,7 +2683,7 @@ display_dirs() {
 
     # Format the info header
     message_heading="These directories and files are currently being used by this Helper and Star Citizen"
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         message_heading="<b>${message_heading}</b>"
     fi
 
@@ -2676,7 +2711,7 @@ show_logs() {
     # Wine sc-launch.log
     wine_log="${wine_prefix}/sc-launch.log"
     if [ -f "$wine_log" ]; then
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             logs_list+="Wine log:\n<a href='file://${wine_log}'>${wine_log}</a>\n\n"
         else
             logs_list+="Wine log:\n${wine_log}\n\n"
@@ -2686,7 +2721,7 @@ show_logs() {
     # RSI Launcher log
     rsilauncher_log="${wine_prefix}/${rsilauncher_appdata_path}/logs/log.log"
     if [ -f "$rsilauncher_log" ]; then
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             logs_list+="RSI Launcher log:\n<a href='file://${rsilauncher_log}'>${rsilauncher_log}</a>\n\n"
         else
             logs_list+="RSI Launcher log:\n${rsilauncher_log}\n\n"
@@ -2696,7 +2731,7 @@ show_logs() {
     # Game log
     game_log="${wine_prefix}/${default_install_path}/${sc_base_dir}/LIVE/Game.log"
     if [ -f "$game_log" ]; then
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             logs_list+="Game log:\n<a href='file://${game_log}'>${game_log}</a>\n\n"
         else
             logs_list+="Game log:\n${game_log}\n\n"
@@ -2716,7 +2751,7 @@ show_logs() {
             eac_log_linebreak="${wine_prefix}/${eac_appdata_path}/\n${productid}/${deploymentid}/anticheatlauncher.log"
 
             if [ -f "$eac_log" ]; then
-                if [ "$use_zenity" -eq 1 ]; then
+                if [ "$use_gui" -eq 1 ]; then
                     logs_list+="Easy Anti-Cheat log:\n<a href='file://${eac_log}'>${eac_log_linebreak}</a>\n\n"
                 else
                     logs_list+="Easy Anti-Cheat log:\n${eac_log}\n\n"
@@ -2727,7 +2762,7 @@ show_logs() {
 
     # Format the info header
     message_heading="Star Citizen Logs\n${lug_wiki}"
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         message_heading="<b>${message_heading}</b>"
     fi
 
@@ -2931,7 +2966,7 @@ install_standard_dxvk() {
         return 1
     fi
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Updating DXVK. Please wait..."
     debug_print continue "Updating DXVK in ${wine_prefix}..."
 
@@ -2940,10 +2975,10 @@ install_standard_dxvk() {
 
     exit_code="$?"
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 130 ] || [ "$exit_code" -eq 126 ]; then
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message warning "DXVK could not be installed. See terminal output for details."
     else
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message info "DXVK update complete. See terminal output for details."
     fi
 }
@@ -2963,7 +2998,7 @@ install_async_dxvk() {
         return 1
     fi
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Updating DXVK. Please wait..."
     debug_print continue "Updating DXVK in ${wine_prefix}..."
 
@@ -2973,20 +3008,20 @@ install_async_dxvk() {
     # Check for errors
     exit_code="$?"
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 130 ] || [ "$exit_code" -eq 126 ]; then
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message warning "dxvk_async could not be installed. See terminal output for details."
         return 1
     fi
     
     # Make sure we can locate the launch script
     if [ ! -f "$wine_prefix/$launch_script_name" ]; then
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message warning "Unable to find launch script!\n$wine_prefix/$launch_script_name\n\nTo enable async, set the environment variable: DXVK_ASYNC=1"
         return 0
     fi
     # Check if the DXVK_ASYNC variable is commented out in the launch script
     if ! grep -q "^#export DXVK_ASYNC=" "$wine_prefix/$launch_script_name" && ! grep -q "^export DXVK_ASYNC=1" "$wine_prefix/$launch_script_name"; then
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         if message question "Could not find the DXVK_ASYNC environment variable in your launch script! It may be out of date.\n\nWould you like to try updating your launch script?"; then
             # Try updating the launch script
             update_launch_script
@@ -3008,7 +3043,7 @@ install_async_dxvk() {
         sed -i "s|^#export DXVK_ASYNC=.*|export DXVK_ASYNC=1|" "$wine_prefix/$launch_script_name"
     fi
 
-    progress_bar stop # Stop the zenity progress window
+    progress_bar stop # Stop the GUI progress window
     message info "DXVK update complete."
 }
 
@@ -3027,7 +3062,7 @@ install_dxvk_nvapi() {
         return 1
     fi
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Installing DXVK-NVAPI. Please wait..."
     debug_print continue "Installing DXVK-NVAPI in ${wine_prefix}..."
 
@@ -3036,10 +3071,10 @@ install_dxvk_nvapi() {
 
     exit_code="$?"
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 130 ] || [ "$exit_code" -eq 126 ]; then
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message warning "DXVK-NVAPI could not be installed. See terminal output for details."
     else
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         message info "DXVK-NVAPI update complete. See terminal output for details."
     fi
 }
@@ -3118,21 +3153,23 @@ install_game() {
     
     # If we don't have a valid path from the above, let the user choose their own install path
     if [ "$have_valid_path" = "false" ]; then
-        if [ "$use_zenity" -eq 1 ]; then
+        if [ "$use_gui" -eq 1 ]; then
             message info "On the next screen, select your Star Citizen install location"
 
             while [ "$have_valid_path" = "false" ]; do
                 # Get the install path from the user
-                install_dir="$(zenity --file-selection --directory --title="Choose your Star Citizen install directory" --filename="$HOME/" 2>/dev/null)"
+                ui_zenity_args=("--file-selection" "--directory" "--title=Choose your Star Citizen install directory" "--filename=$HOME/")
+                ui_yad_args=("--file" "--directory" "--title=Choose your Star Citizen install directory" "--filename=$HOME/")
+                install_dir="$(gui_run 2>/dev/null)"
 
                 exit_code="$?"
 
                 if [ "$exit_code" -eq -1 ]; then
-                    # Zenity internal error
+                    # GUI internal error
                     message error "An unexpected error has occurred. The Helper is unable to proceed."
                     return 1
                 elif [ "$exit_code" -eq 1 ] || [ -z "$install_dir" ]; then
-                    # User clicked cancel or something else went wrong with the zenity file picker
+                    # User clicked cancel or something else went wrong with the GUI file picker
                     message warning "Installation cancelled."
                     return 1
                 fi
@@ -3162,7 +3199,7 @@ install_game() {
                 fi
             done
         else
-            # No Zenity, use terminal-based menus
+            # No GUI, use terminal-based menus
             clear
             # Get the install path from the user
             printf "Enter the desired Star Citizen install path (case sensitive)\nie. /home/${USER}/Games/star-citizen\n\n"
@@ -3266,9 +3303,9 @@ install_game() {
     tmp_install_log="$(mktemp --suffix=".log" -t "lughelper-install-XXX")"
     debug_print continue "Installation log file created at $tmp_install_log"
 
-    # Format the log file path as a clickable Zenity link
+    # Format the log file path as a clickable GUI link
     tmp_install_log_formatted="$tmp_install_log"
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         tmp_install_log_formatted="<a href='file://$tmp_install_log_formatted'>$tmp_install_log_formatted</a>"
     fi
 
@@ -3278,7 +3315,7 @@ install_game() {
     export WINEPREFIX="$install_dir"
     export WINEDLLOVERRIDES="dxwebsetup.exe,dotNetFx45_Full_setup.exe,winemenubuilder.exe=d"
 
-    # Show a zenity pulsating progress bar
+    # Show a GUI pulsating progress bar
     progress_bar start "Preparing Wine prefix and installing RSI Launcher. Please wait..."
 
     # Create the new prefix and install powershell
@@ -3289,7 +3326,7 @@ install_game() {
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 130 ] || [ "$exit_code" -eq 126 ]; then
         # 126 = permission denied (ie. noexec on /tmp)
         "$wine_path"/wineserver -k # Kill all wine processes
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         if message question "Wine prefix creation failed. Aborting installation.\nThe install log was written to ${tmp_install_log_formatted}\n\nDo you want to delete\n${install_dir}?"; then
             debug_print continue "Deleting $install_dir..."
             rm -r --interactive=never "$install_dir"
@@ -3308,7 +3345,7 @@ install_game() {
     if [ "$exit_code" -eq 1 ] || [ "$exit_code" -eq 58 ]; then
         # User cancelled or there was an error
         "$wine_path"/wineserver -k # Kill all wine processes
-        progress_bar stop # Stop the zenity progress window
+        progress_bar stop # Stop the GUI progress window
         if message question "Installation aborted.\nThe install log was written to ${tmp_install_log_formatted}\n\nDo you want to delete\n${install_dir}?"; then
             debug_print continue "Deleting $install_dir..."
             rm -r --interactive=never "$install_dir"
@@ -3316,7 +3353,7 @@ install_game() {
         return 0
     fi
 
-    # Stop the zenity progress window
+    # Stop the GUI progress window
     progress_bar stop
 
     # Kill the wine process after installation
@@ -3353,7 +3390,7 @@ install_game() {
             message warning "There was an error moving your Data.p4k file to the new installation.\nYou may need to move it manually.\n\n${datap4k}"
         fi
 
-        # Stop the zenity progress window
+        # Stop the GUI progress window
         progress_bar stop
     fi
 
@@ -3430,7 +3467,7 @@ prepare_reinstall() {
                 return 1
             fi
 
-            # Stop the zenity progress window
+            # Stop the GUI progress window
             progress_bar stop
 
             datap4k="${backed_up_install_path}/${default_install_path}/${sc_base_dir}/LIVE/Data.p4k"
@@ -3837,9 +3874,9 @@ get_latest_release() {
 }
 
 # MARK: format_urls()
-# Format some URLs for Zenity
+# Format some URLs for the GUI
 format_urls() {
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         # git
         git_url="<a href='${git_url}'>${git_url}</a>"
         releases_url="<a href='${releases_url}'>${releases_url}</a>"
@@ -3861,7 +3898,7 @@ about_info() {
     # Format the content
     about_heading="The LUG Helper is provided by the Star Citizen Linux Users Group"
     about_links="Source: ${git_url}\nChangelog: ${changelog_url}\n\nJoin our Org: ${lug_org}\n\nSupport Wiki: ${lug_wiki}\nDiscord: ${lug_discord}"
-    if [ "$use_zenity" -eq 1 ]; then
+    if [ "$use_gui" -eq 1 ]; then
         about_heading="<b>$about_heading</b>"
     fi
 
@@ -3885,32 +3922,31 @@ menu_option_height="0"
 menu_text_height_zenity4="0"
 menu_height_max="0"
 
-# Zenity availability/version check
-use_zenity=0
-if [ -x "$(command -v zenity)" ]; then
-    if zenity --version >/dev/null; then
-        use_zenity=1
-        zenity_version="$(zenity --version)"
+# GUI availability/version check
+# Prefer yad when it is available, falling back to terminal menus
+# if it cannot be found.
+use_gui=0
+gui_cmd=""
+# Separator used to split the selected options returned by checklist menus
+# (zenity uses '|', yad uses a newline)
+gui_separator="|"
 
-        # Zenity 4.0.0 uses libadwaita, which changes fonts/sizing
-        # Add pixels to each menu option depending on the version of zenity in use
-        # used to dynamically determine the height of menus
-        # menu_text_height_zenity4 = Add extra pixels to the menu title/description height for libadwaita bigness
-        if [ "$zenity_version" != "4.0.0" ] && 
-            [ "$zenity_version" = "$(printf "%s\n%s" "$zenity_version" "4.0.0" | sort -V | head -n1)" ]; then
-            # zenity 3.x menu sizing
-            menu_option_height="26"
-            menu_text_height_zenity4="0"
-            menu_height_max="400"
-        else
-            # zenity 4.x+ menu sizing
-            menu_option_height="26"
-            menu_text_height_zenity4="0"
-            menu_height_max="800"
-        fi
+# Use yad as the GUI backend
+if [ "$use_gui" -eq 0 ] && [ -x "$(command -v yad)" ]; then
+    # Note: yad --version always exits with its default response code (252),
+    # so check for version output instead of the exit code
+    if [ -n "$(yad --version 2>/dev/null)" ]; then
+        use_gui=1
+        gui_cmd="yad"
+        gui_separator=$'\n'
+
+        # yad menu sizing
+        menu_option_height="26"
+        menu_text_height_zenity4="0"
+        menu_height_max="800"
     else
-        # Zenity is broken
-        debug_print continue "Zenity failed to start. Falling back to terminal menus"
+        # yad is broken
+        debug_print continue "yad failed to start. Falling back to terminal menus"
     fi
 fi
 
@@ -3922,7 +3958,7 @@ if [ "$is_firstrun" != "false" ]; then
     is_firstrun="true"
 fi
 
-# Format some URLs for Zenity if the Helper was not invoked with command-line arguments (handle those separately below)
+# Format some URLs for the GUI if the Helper was not invoked with command-line arguments (handle those separately below)
 if [ "$#" -eq 0 ]; then
     format_urls
 fi
@@ -3960,7 +3996,7 @@ Usage: lug-helper <options>
   -d, --show-directories        Show all Star Citizen and Helper directories
   -w, --show-wiki               Show the LUG Wiki
   -x, --reset-helper            Delete saved lug-helper configs
-  -g, --no-gui                  Use terminal menus instead of a Zenity GUI
+  -g, --no-gui                  Use terminal menus instead of a GUI
   -a, --about                   Show about information
   -v, --version                 Display version info and exit
 "
@@ -4006,9 +4042,9 @@ Usage: lug-helper <options>
                 cargs+=("reset_helper")
                 ;;
             --no-gui | -g )
-                # If zenity is unavailable, it has already been set to 0
+                # If no GUI is available, use_gui has already been set to 0
                 # and this setting has no effect
-                use_zenity=0
+                use_gui=0
                 ;;
             --about | -a )
                 cargs+=("about_info")
@@ -4026,7 +4062,7 @@ Usage: lug-helper <options>
         shift
     done
 
-    # Format some URLs for Zenity
+    # Format some URLs for the GUI
     format_urls
 
     # One function at a time, but allow combining other arguments such as --no-gui
@@ -4049,8 +4085,8 @@ menu_heading_terminal="Greetings, Space Penguin!\n\nThis tool is provided by the
 
 # MARK: First Run
 firstrun_message="It looks like this is your first time running the Helper\n\nWould you like to run the Preflight Check and install Star Citizen?"
-# Format the first run message for zenity
-if [ "$use_zenity" -eq 1 ]; then
+# Format the first run message for the GUI
+if [ "$use_gui" -eq 1 ]; then
     firstrun_message="$menu_heading_zenity\n\n$firstrun_message"
 else
     firstrun_message="$menu_heading_terminal\n\n$firstrun_message"

@@ -35,7 +35,7 @@ jobs:
       - name: Prepare dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cabextract unzip curl libappimage-dev libfuse3-3 libmspack0 zenity
+          sudo apt-get install -y cabextract unzip curl libappimage-dev libfuse3-3 libmspack0 zenity yad
 
           sudo wget -q \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage \
@@ -137,7 +137,8 @@ jobs:
               unzip \
               cabextract \
               curl \
-              zenity
+              zenity \
+              yad
           do
               linuxdeploy \
                 --appdir "$APPDIR" \
