@@ -45,9 +45,18 @@ jobs:
             https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
             -O /usr/local/bin/linuxdeploy
 
+          TAG=$(curl -fsSL \
+            https://api.github.com/repos/Winetricks/winetricks/releases/latest \
+            | jq -r '.tag_name')
+
+          wget -q \
+            "https://raw.githubusercontent.com/Winetricks/winetricks/${TAG}/src/winetricks" \
+            -O /usr/local/bin/winetricks
+
           sudo chmod +x \
             /usr/local/bin/appimagetool \
-            /usr/local/bin/linuxdeploy
+            /usr/local/bin/linuxdeploy \
+            /usr/local/bin/winetricks
 
       - name: Build AppImage
         run: |
@@ -137,6 +146,7 @@ jobs:
               unzip \
               cabextract \
               curl \
+              winetricks \
               zenity
           do
               linuxdeploy \
